@@ -1,0 +1,16 @@
+{
+  "model": "encoder_nonorm_nc_normal.rknn",
+  "n": 123,
+  "preprocess_ms": 0.35,
+  "npu_ms": 7.17,
+  "probe_ms": 0.132,
+  "total_mean_ms": 7.652,
+  "total_p50_ms": 7.463,
+  "total_p95_ms": 8.708,
+  "throughput_fps": 130.7,
+  "mae": {
+    "sysbp": 14.3988,
+    "diasbp": 9.4316,
+    "hr": 4.74
+  }
+}

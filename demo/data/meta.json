@@ -1,0 +1,12 @@
+{
+  "fs_hz": 50,
+  "window_sec": 10,
+  "samples_per_window": 500,
+  "tasks": [
+    "hr",
+    "sysbp",
+    "diasbp"
+  ],
+  "upload_copy": "waveforms/*.csv",
+  "note": "Encoder weights are unchanged. Linear heads are not trained."
+}

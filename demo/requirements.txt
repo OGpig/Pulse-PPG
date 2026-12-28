@@ -1,0 +1,15 @@
+# 原版 server.py / predict.py / train_heads.py 需要的依赖（CPU 版 torch 即可）
+torch>=2.0
+numpy
+pandas
+scipy
+scikit-learn
+joblib
+matplotlib
+tqdm
+fastapi
+uvicorn
+python-multipart
+
+# 轻量版 serve_onnx.py 只需要：numpy onnxruntime fastapi uvicorn scikit-learn joblib
+# （其中 onnxruntime 不在上面列表里，跑 serve_onnx.py 时单独装）

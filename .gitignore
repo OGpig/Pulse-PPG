@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# 运行产物
+*.log
+.DS_Store
+Thumbs.db
+
+# 大文件：权重 / 板端模型（获取方式见 README）
+*.pkl
+*.rknn
+deploy/vm/encoder_npu*.onnx
+deploy/vm/encoder_fp32.onnx
+deploy/vm/sweep_*.rknn
+
+# 编辑器
+.vscode/
+.idea/

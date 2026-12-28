@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>脉搏波生理指标估计</title>
+  <script src="/vue.global.prod.js"></script>
+  <style>
+    :root { color: #1c1917; background: #f4f1eb; font-family: "Segoe UI", "PingFang SC", sans-serif; }
+    body { margin: 0; }
+    main { max-width: 920px; margin: 0 auto; padding: 24px 20px 28px; }
+    h1 { font-size: 26px; font-weight: 650; margin: 0 0 8px; letter-spacing: 0.01em; }
+    p.lead { margin: 0 0 16px; color: #44403c; line-height: 1.6; }
+    .row { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+    label.pick {
+      background: #9f1239; color: white; border-radius: 8px; padding: 10px 16px; cursor: pointer;
+    }
+    .card, .stat { background: white; border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+    .card { padding: 12px 16px 8px; border: 1px dashed transparent; }
+    .card.over { border-color: #9f1239; background: #fff7f8; }
+    svg { width: 100%; height: 140px; display: block; }
+    .axis { fill: #a8a29e; font-size: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+    .stat { min-height: 92px; padding: 14px 18px; }
+    .stat span { color: #78716c; font-size: 14px; }
+    .stat b { display: block; margin: 6px 0 4px; font-size: 32px; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .stat b.wait { color: #d6d3d1; }
+    .err { color: #9f1239; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <h1>脉搏波生理指标估计</h1>
+    <p class="lead">上传一段时长 10 秒、采样率 50 Hz 的单通道脉搏波。系统将绘制该段波形，并估计心率、收缩压与舒张压。再次上传会替换当前结果。</p>
+    <div class="row">
+      <label class="pick">上传脉搏波<input type="file" accept=".csv,.txt" hidden @change="onFile" /></label>
+      <span v-if="loading">正在估计…</span>
+    </div>
+    <p class="err">{{ error }}</p>
+    <div class="card" :class="{ over: dragging }"
+         @dragenter.prevent="dragging = true"
+         @dragover.prevent="dragging = true"
+         @dragleave.prevent="dragging = false"
+         @drop.prevent="onDrop">
+      <svg viewBox="0 0 800 200" role="img" aria-label="脉搏波形">
+        <line x1="36" y1="16" x2="36" y2="164" stroke="#e7e5e4" />
+        <line x1="36" y1="164" x2="784" y2="164" stroke="#e7e5e4" />
+        <text v-for="mark in marks" :key="mark" class="axis" :x="36 + (mark / 10) * 748" y="184" text-anchor="middle">{{ mark }}s</text>
+        <polyline v-if="points" :points="points" fill="none" stroke="#9f1239" stroke-width="2" />
+        <text v-else class="axis" x="410" y="96" text-anchor="middle">将 csv 拖到此处，或使用上方按钮</text>
+      </svg>
+    </div>
+    <div class="stats">
+      <div class="stat" v-for="item in stats" :key="item.key">
+        <span>{{ item.label }}</span>
+        <b :class="{ wait: !result }">{{ result ? result.predicted[item.key] : "—" }}</b>
+        <span>{{ item.unit }}</span>
+      </div>
+    </div>
+  </main>
+  <script>
+    const { createApp } = Vue
+    createApp({
+      data: () => ({
+        result: null,
+        error: "",
+        loading: false,
+        dragging: false,
+        marks: [0, 2, 4, 6, 8, 10],
+        stats: [
+          { key: "hr", label: "心率", unit: "次/分钟" },
+          { key: "sysbp", label: "收缩压", unit: "mmHg" },
+          { key: "diasbp", label: "舒张压", unit: "mmHg" },
+        ],
+      }),
+      computed: {
+        points() {
+          if (!this.result) return ""
+          const samples = this.result.samples
+          const min = Math.min(...samples)
+          const max = Math.max(...samples)
+          const span = max - min || 1
+          return samples.map((value, index) => {
+            const x = 36 + (index / (samples.length - 1)) * 748
+            const y = 16 + (1 - (value - min) / span) * 148
+            return x.toFixed(1) + "," + y.toFixed(1)
+          }).join(" ")
+        },
+      },
+      methods: {
+        onDrop(event) {
+          this.dragging = false
+          const file = event.dataTransfer.files[0]
+          if (file) this.upload(file)
+        },
+        onFile(event) {
+          const file = event.target.files[0]
+          if (file) this.upload(file)
+          event.target.value = ""
+        },
+        async upload(file) {
+          const body = new FormData()
+          body.append("file", file)
+          this.loading = true
+          this.error = ""
+          try {
+            const response = await fetch("/api/predict", { method: "POST", body })
+            const payload = await response.json()
+            if (!response.ok) throw new Error(payload.detail || "无法完成估计")
+            this.result = payload
+          } catch (error) {
+            this.error = error.message
+          } finally {
+            this.loading = false
+          }
+        },
+      },
+    }).mount("#app")
+  </script>
+</body>
+</html>
